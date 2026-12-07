@@ -1,6 +1,7 @@
 #include "printk.h"
 #include "types.h"
 #include "vga.h"
+#include "string.h"
 
 /* Single output point: change this function to redirect printk (e.g. serial). */
 static void out_char(char c, int *count)
@@ -13,15 +14,6 @@ static void out_repeat(char c, int n, int *count)
 {
     while (n-- > 0)
         out_char(c, count);
-}
-
-static size_t str_len(const char *s)
-{
-    size_t len = 0;
-
-    while (s[len])
-        len++;
-    return len;
 }
 
 /* Format specification parsed from "%[flags][width][.precision]conv". */
@@ -56,7 +48,7 @@ static void out_number(uint32_t value, unsigned base, bool upper, bool negative,
     const char *digits = upper ? "0123456789ABCDEF" : "0123456789abcdef";
     char        buf[32];
     int         len = 0;
-    int         prefix_len = (int)str_len(prefix) + (negative ? 1 : 0);
+    int         prefix_len = (int)kstrlen(prefix) + (negative ? 1 : 0);
     int         padding;
 
     do
@@ -151,7 +143,7 @@ int vprintk(const char *fmt, va_list ap)
 
                 if (!s)
                     s = "(null)";
-                len = (int)str_len(s);
+                len = (int)kstrlen(s);
                 if (sp.precision >= 0 && sp.precision < len)
                     len = sp.precision;
                 out_padded(s, len, &sp, ' ', &count);

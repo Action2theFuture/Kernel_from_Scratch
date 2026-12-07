@@ -3,16 +3,16 @@
 
 #include "types.h"
 
-size_t  strlen(const char *s);
-int     strcmp(const char *s1, const char *s2);
-int     strncmp(const char *s1, const char *s2, size_t n);
-char    *strcpy(char *dst, const char *src);
+size_t  kstrlen(const char *s);
+int     kstrcmp(const char *s1, const char *s2);
+int     kstrncmp(const char *s1, const char *s2, size_t n);
+char    *kstrcpy(char *dst, const char *src);
 
 /* GCC may emit calls to these even with -fno-builtin (struct copies, zero-init),
    so they must always exist in the kernel. */
-void    *memset(void *dst, int c, size_t n);
-void    *memcpy(void *dst, const void *src, size_t n);
-void    *memmove(void *dst, const void *src, size_t n);
-int     memcmp(const void *s1, const void *s2, size_t n);
+void    *kmemset(void *dst, int c, size_t n);
+void    *kmemcpy(void *dst, const void *src, size_t n);
+void    *kmemmove(void *dst, const void *src, size_t n);
+int     kmemcmp(const void *s1, const void *s2, size_t n);
 
 #endif
