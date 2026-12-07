@@ -1,4 +1,6 @@
 #include "io.h"
+#include "types.h"
+#include "vga.h"
 #include "keyboard.h"
 #include "printk.h"
 #include "gdt.h"
