@@ -1,6 +1,6 @@
 #include "string.h"
 
-size_t strlen(const char *s)
+size_t kstrlen(const char *s)
 {
     size_t len = 0;
 
@@ -9,7 +9,7 @@ size_t strlen(const char *s)
     return len;
 }
 
-int strcmp(const char *s1, const char *s2)
+int kstrcmp(const char *s1, const char *s2)
 {
     while (*s1 && *s1 == *s2)
     {
@@ -19,7 +19,7 @@ int strcmp(const char *s1, const char *s2)
     return (unsigned char)*s1 - (unsigned char)*s2;
 }
 
-int strncmp(const char *s1, const char *s2, size_t n)
+int kstrncmp(const char *s1, const char *s2, size_t n)
 {
     size_t i = 0;
 
@@ -30,7 +30,7 @@ int strncmp(const char *s1, const char *s2, size_t n)
     return (unsigned char)s1[i] - (unsigned char)s2[i];
 }
 
-char *strcpy(char *dst, const char *src)
+char *kstrcpy(char *dst, const char *src)
 {
     char *d = dst;
 
@@ -39,7 +39,7 @@ char *strcpy(char *dst, const char *src)
     return dst;
 }
 
-void *memset(void *dst, int c, size_t n)
+void *kmemset(void *dst, int c, size_t n)
 {
     uint8_t *d = dst;
 
@@ -48,7 +48,7 @@ void *memset(void *dst, int c, size_t n)
     return dst;
 }
 
-void *memcpy(void *dst, const void *src, size_t n)
+void *kmemcpy(void *dst, const void *src, size_t n)
 {
     uint8_t       *d = dst;
     const uint8_t *s = src;
@@ -58,7 +58,7 @@ void *memcpy(void *dst, const void *src, size_t n)
     return dst;
 }
 
-void *memmove(void *dst, const void *src, size_t n)
+void *kmemmove(void *dst, const void *src, size_t n)
 {
     uint8_t       *d = dst;
     const uint8_t *s = src;
@@ -74,7 +74,7 @@ void *memmove(void *dst, const void *src, size_t n)
     return dst;
 }
 
-int memcmp(const void *s1, const void *s2, size_t n)
+int kmemcmp(const void *s1, const void *s2, size_t n)
 {
     const uint8_t *a = s1;
     const uint8_t *b = s2;

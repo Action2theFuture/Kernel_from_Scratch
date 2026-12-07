@@ -215,7 +215,7 @@ void vga_write(const char *data, size_t len) {
   update_cursor();
 }
 
-void vga_putstr(const char *s) { vga_write(s, strlen(s)); }
+void vga_putstr(const char *s) { vga_write(s, kstrlen(s)); }
 
 // Call refresh_screen (which displays the new buffer updates the active tab at
 // the bottom) and update_cursor() (which repositions the cursor where it was

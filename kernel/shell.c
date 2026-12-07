@@ -141,7 +141,7 @@ static void execute(char *line)
 
     for (size_t i = 0; i < COMMAND_COUNT; i++)
     {
-        if (strcmp(name, g_commands[i].name) == 0)
+        if (kstrcmp(name, g_commands[i].name) == 0)
         {
             g_commands[i].run(args);
             return;
@@ -156,7 +156,7 @@ void shell_init(void)
 {
     size_t current = vga_active_screen();
 
-    memset(g_lines, 0, sizeof(g_lines));
+    kmemset(g_lines, 0, sizeof(g_lines));
     /* every screen gets its own prompt */
     for (size_t screen = 0; screen < VGA_NUM_SCREENS; screen++)
     {
