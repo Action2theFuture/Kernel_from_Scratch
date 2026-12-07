@@ -210,7 +210,7 @@ void vga_write(const char *data, size_t len)
 
 void vga_putstr(const char *s)
 {
-    vga_write(s, strlen(s));
+    vga_write(s, kstrlen(s));
 }
 
 // Call refresh_screen (which displays the new buffer updates the active tab at the bottom)
