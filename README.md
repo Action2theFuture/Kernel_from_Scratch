@@ -209,6 +209,26 @@ flowchart TD
     shell --> loop["main loop:<br/>keyboard_getchar → shell_handle_char"]
 ```
 
+### GDT layout
+
+`gdt_init()` writes seven 8-byte descriptors at `0x00000800`, then `gdt_flush`
+runs `lgdt` and reloads the segment registers — `CS` via a far jump, then
+`DS/ES/FS/GS ← 0x10` and `SS ← 0x18` with `mov`. All segments are **flat**
+(base `0x00000000`, limit `0xFFFFF` with 4 KiB granularity → the whole 4 GiB);
+protection is by privilege level only, not by range.
+
+| Index | Selector | Segment | Ring | Access |
+|---|---|---|---|---|
+| 0 | `0x00` | null descriptor | — | `0x00` |
+| 1 | `0x08` | kernel code | 0 | `0x9A` |
+| 2 | `0x10` | kernel data | 0 | `0x92` |
+| 3 | `0x18` | kernel stack | 0 | `0x92` |
+| 4 | `0x23` | user code | 3 | `0xFA` |
+| 5 | `0x2B` | user data | 3 | `0xF2` |
+| 6 | `0x33` | user stack | 3 | `0xF2` |
+
+The `lgdt` operand is `base = 0x800`, `limit = 0x37` (7 × 8 − 1 bytes).
+
 ### Keyboard & shell loop
 
 The keyboard is **polled** (no interrupts yet — those arrive in KFS-4):
