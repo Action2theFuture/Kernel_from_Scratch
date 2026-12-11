@@ -116,9 +116,13 @@ static void scroll(void) {
   /* Move rows 1..24 up by one, then blank the last row. */
   for (size_t i = 0; i < (VGA_TEXT_HEIGHT - 1) * VGA_WIDTH; i++)
     screen->buffer[i] = screen->buffer[i + VGA_WIDTH];
+  /* Blank the incoming row with the DEFAULT color, not screen->color: the
+     hardware cursor is drawn in the foreground color of the cell it sits on,
+     so a cursor parked on a freshly scrolled-in blank cell must not inherit a
+     leftover color (e.g. red left over from an error message that scrolled). */
   for (size_t x = 0; x < VGA_WIDTH; x++)
     screen->buffer[(VGA_TEXT_HEIGHT - 1) * VGA_WIDTH + x] =
-        make_entry(' ', screen->color);
+        make_entry(' ', make_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK));
   screen->row = VGA_TEXT_HEIGHT - 1;
   refresh_screen();
 }

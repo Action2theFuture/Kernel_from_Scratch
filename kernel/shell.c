@@ -148,8 +148,12 @@ static void execute(char *line)
         }
     }
     vga_set_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK);
-    printk("%s: command not found (type 'help')\n", name);
+    printk("%s: command not found (type 'help')", name);
+    /* reset the color BEFORE the newline: if this newline scrolls the screen,
+       scroll() blanks the incoming row with the current color, and the cursor
+       parked on that blank row would otherwise inherit the red foreground */
     vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+    printk("\n");
 }
 
 void shell_init(void)
