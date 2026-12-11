@@ -1,9 +1,21 @@
 # KFS — Kernel From Scratch (i386, C)
 
 A minimal x86 (i386) kernel booted by GRUB through the Multiboot (v1) protocol.
-It currently prints `42` on the screen through its own VGA text-mode driver.
+It boots into a small interactive debug shell on its own VGA text-mode driver,
+with four switchable screens, a GDT installed at `0x800`, and a kernel stack tracer.
 
-Goal of the team: **KFS-1 → KFS-2**, deadline **2026-12-17**. See [`docs/ROADMAP.md`](docs/ROADMAP.md).
+### Features (KFS-1 & KFS-2)
+
+- **KFS-1 — boot & screen:** Multiboot v1 kernel loaded at 2 MiB; own VGA text
+  driver (colors, scroll, tab, backspace, hardware cursor); `printk`
+  (`%c %s %d %u %x %p %%`); PS/2 keyboard polling (scancode set 1, Shift / Caps
+  Lock); and four switchable screens (**F1–F4**), each with its own buffer.
+- **KFS-2 — GDT & stack:** GDT at `0x00000800` (null + kernel/user code, data and
+  stack), loaded with `lgdt` + a far jump that reloads the segment registers; a
+  kernel stack tool that hexdumps from `esp` and walks the `ebp` chain into a
+  symbolized call trace (function names embedded by a two-pass link).
+- **Debug shell:** `help`, `clear`, `echo`, `gdt`, `stack`, `reboot`, `halt`,
+  `shutdown`.
 
 ---
 
@@ -141,21 +153,27 @@ gdb kfs.bin -ex 'target remote :1234' \
 
 ```
 boot/boot.asm          Multiboot header, 16 KiB stack, calls kmain(magic, mbi)
+boot/gdt_flush.asm     lgdt + far jump: load the GDT and reload the segment registers
 linker.ld              Our own linker script: kernel loaded at 2 MiB (0x800 kept free for the KFS-2 GDT)
 grub/grub.cfg          GRUB menu entry
-include/types.h        Fixed-width types (static asserts fail the build if not 32-bit)
-include/io.h           inb / outb / halt_forever
-include/string.h       Kernel string/memory helpers
-include/vga.h          VGA driver API and colors
-kernel/kmain.c         Kernel entry point (prints "42")
-drivers/vga.c          VGA text mode: colors, newline, tab, backspace, scrolling, hardware cursor
-lib/string.c           strlen, strcmp, strncmp, strcpy, memset, memcpy, memmove, memcmp
+include/*.h            Public APIs: types, io, string, vga, printk, keyboard, gdt, stack, symbols, shell, banner
+kernel/kmain.c         Kernel entry: vga_init → gdt_init → banner + "42" on F1-F4 → run the shell
+kernel/gdt.c           KFS-2: builds the GDT at 0x800, prints it (`gdt` command)
+kernel/stack.c         KFS-2: kernel stack hexdump + ebp-chain call trace (`stack` command)
+kernel/symbols.c       Function-name table for the call trace (filled by the two-pass link)
+kernel/shell.c         Minimal debug shell (help, clear, echo, gdt, stack, reboot, halt, shutdown)
+kernel/banner.c        Boot banner drawn on every screen
+drivers/vga.c          VGA text mode: 4 screens, colors, newline, tab, backspace, scrolling, hardware cursor
+drivers/keyboard.c     PS/2 keyboard polling (scancode set 1 → ASCII, Shift / Caps Lock)
+lib/printk.c           printk: %c %s %d %u %x %p %%
+lib/string.c           kstrlen, kstrcmp, kstrncmp, kstrcpy, kmemset, kmemcpy, kmemmove, kmemcmp
 scripts/smoke_test.sh  Headless boot test used by `make test`
+scripts/gdt_test.sh    Checks the GDT at 0x800 and finds "42" on screen (used by `make test`)
+scripts/gen_symbols.sh Extracts the function-name table for the call trace (two-pass link)
 scripts/install_grub_local.sh  No-sudo GRUB install for machines without GRUB (Fedora or Debian/Ubuntu)
 Dockerfile             Reference build environment: Fedora 44 (= 42 cluster = CI)
 .github/workflows/ci.yml  Build + boot test + size check on every push / PR (Fedora 44 container)
 .github/workflows/branch-name-validation.yml  Rejects branches not named <type>/<name>
-docs/ROADMAP.md        Weekly plan and task split
 ```
 
 ### Compiler flags
@@ -187,7 +205,8 @@ _start (boot/boot.asm)
            │  push ebx (multiboot info), push eax (0x2BADB002)
            ▼
 kmain(magic, mbi) (kernel/kmain.c)
-           │  vga_init() → print "42" → halt
+           │  vga_init() → gdt_init() (GDT at 0x800) → banner + "42" on F1-F4
+           │  → shell_init() → poll the keyboard and run the shell
 ```
 
 The VGA text buffer is at `0xB8000`: 80×25 cells of 16 bits
@@ -219,6 +238,8 @@ The VGA text buffer is at `0xB8000`: 80×25 cells of 16 bits
 - [ ] Remove the `kfs.iso` line from `.gitignore` and commit the image (the subject requires it, max 10 MB)
 - [ ] Both teammates can explain: Multiboot header and magic values, `_start`, the linker script,
       why the kernel is loaded at 2 MiB, the VGA cell format, the Makefile rules
+- [ ] KFS-2 defense: GDT descriptor fields, why the segment registers must be reloaded after `lgdt`,
+      why the GDT sits at `0x800`, and how the `stack` tool walks the `ebp` chain (`ebp = 0` ends it)
 
 ---
 
