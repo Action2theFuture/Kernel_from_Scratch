@@ -194,19 +194,64 @@ The subject lists C++ flags; adapted to C we use:
 
 ## 6. How the kernel boots
 
+### Boot sequence
+
+```mermaid
+flowchart TD
+    bios["BIOS"] --> grub["GRUB from kfs.iso<br/>grub.cfg: multiboot /boot/kfs.bin"]
+    grub -->|"Multiboot magic 0x1BADB002"| load["load ELF at 2 MiB<br/>32-bit protected mode · paging off"]
+    load --> start["_start (boot/boot.asm)<br/>cli · 16 KiB stack · ebp = 0<br/>push mbi · push 0x2BADB002"]
+    start --> kmain["kmain(magic, mbi)"]
+    kmain --> vga["vga_init()"]
+    vga --> gdt["gdt_init() · GDT at 0x800<br/>lgdt + far jump (gdt_flush.asm)"]
+    gdt --> banner["draw banner + '42' on F1–F4"]
+    banner --> shell["shell_init() · one prompt per screen"]
+    shell --> loop["main loop:<br/>keyboard_getchar → shell_handle_char"]
 ```
-BIOS ──> GRUB (from kfs.iso)
-           │  reads grub.cfg: `multiboot /boot/kfs.bin`
-           │  finds the Multiboot header (magic 0x1BADB002) in the first 8 KiB of kfs.bin
-           │  loads the ELF segments at 2 MiB, switches to 32-bit protected mode (paging off)
-           ▼
-_start (boot/boot.asm)
-           │  cli, set up the stack, ebp = 0
-           │  push ebx (multiboot info), push eax (0x2BADB002)
-           ▼
-kmain(magic, mbi) (kernel/kmain.c)
-           │  vga_init() → gdt_init() (GDT at 0x800) → banner + "42" on F1-F4
-           │  → shell_init() → poll the keyboard and run the shell
+
+### GDT layout
+
+`gdt_init()` writes seven 8-byte descriptors at `0x00000800`, then `gdt_flush`
+runs `lgdt` and reloads the segment registers — `CS` via a far jump, then
+`DS/ES/FS/GS ← 0x10` and `SS ← 0x18` with `mov`. All segments are **flat**
+(base `0x00000000`, limit `0xFFFFF` with 4 KiB granularity → the whole 4 GiB);
+protection is by privilege level only, not by range.
+
+| Index | Selector | Segment | Ring | Access |
+|---|---|---|---|---|
+| 0 | `0x00` | null descriptor | — | `0x00` |
+| 1 | `0x08` | kernel code | 0 | `0x9A` |
+| 2 | `0x10` | kernel data | 0 | `0x92` |
+| 3 | `0x18` | kernel stack | 0 | `0x92` |
+| 4 | `0x23` | user code | 3 | `0xFA` |
+| 5 | `0x2B` | user data | 3 | `0xF2` |
+| 6 | `0x33` | user stack | 3 | `0xF2` |
+
+The `lgdt` operand is `base = 0x800`, `limit = 0x37` (7 × 8 − 1 bytes).
+
+### Keyboard & shell loop
+
+The keyboard is **polled** (no interrupts yet — those arrive in KFS-4):
+`kmain` loops on `keyboard_getchar()` and feeds each character to the shell.
+
+```mermaid
+flowchart TD
+    kbd["PS/2 keyboard<br/>port 0x60 (polled)"] --> getch["keyboard_getchar()<br/>decode scancode set 1"]
+    getch -->|"F1–F4"| switch["vga_switch_screen()"]
+    getch -->|"printable key<br/>(Shift / Caps)"| ch["ASCII char"]
+    ch --> handle["shell_handle_char(c)"]
+    handle -->|"printable"| buf["append to line buffer + echo"]
+    handle -->|"Backspace"| erase["erase last char"]
+    handle -->|"Enter"| exec["execute(line)"]
+    exec --> known{"known command?"}
+    known -->|"yes"| cmd["command fn<br/>help · gdt · stack · echo · …"]
+    known -->|"no"| notfound["command not found (red)"]
+    cmd --> out["printk / VGA output"]
+    notfound --> out
+    buf --> mem["VGA text memory 0xB8000<br/>4 screens"]
+    erase --> mem
+    out --> mem
+    switch --> mem
 ```
 
 The VGA text buffer is at `0xB8000`: 80×25 cells of 16 bits
