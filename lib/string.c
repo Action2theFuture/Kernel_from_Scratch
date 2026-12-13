@@ -84,3 +84,40 @@ int kmemcmp(const void *s1, const void *s2, size_t n)
             return a[i] - b[i];
     return 0;
 }
+
+static int digit_value(char c)
+{
+    if (c >= '0' && c <= '9')
+        return c - '0';
+    if (c >= 'a' && c <= 'f')
+        return c - 'a' + 10;
+    if (c >= 'A' && c <= 'F')
+        return c - 'A' + 10;
+    return -1;
+}
+
+bool parse_u32(const char *s, uint32_t *out)
+{
+    uint32_t    base = 10;
+    uint32_t    value = 0;
+    int         digit;
+
+    if (s[0] == '0' && (s[1] == 'x' || s[1] == 'X'))
+    {
+        base = 16;
+        s += 2;
+    }
+    if (*s == '\0')
+        return false;
+    for (; *s; s++)
+    {
+        digit = digit_value(*s);
+        if (digit < 0 || (uint32_t)digit >= base)
+            return false;
+        if (value > (0xFFFFFFFFu - (uint32_t)digit) / base)
+            return false;   /* would overflow */
+        value = value * base + (uint32_t)digit;
+    }
+    *out = value;
+    return true;
+}

@@ -15,4 +15,7 @@ void    *kmemcpy(void *dst, const void *src, size_t n);
 void    *kmemmove(void *dst, const void *src, size_t n);
 int     kmemcmp(const void *s1, const void *s2, size_t n);
 
+/* Parse a whole decimal or 0x-prefixed hexadecimal number. false if not a number / overflow. */
+bool    parse_u32(const char *s, uint32_t *out);
+
 #endif
