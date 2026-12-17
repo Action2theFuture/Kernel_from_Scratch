@@ -4,6 +4,7 @@
 #include "keyboard.h"
 #include "printk.h"
 #include "gdt.h"
+#include "interrupts.h"
 #include "shell.h"
 #include "banner.h"
 
@@ -35,6 +36,7 @@ void kmain(uint32_t magic, uint32_t mbi_addr)
 
     vga_init();
     gdt_init();     /* KFS-2: GDT at 0x800, segment registers reloaded */
+    idt_init();     /* KFS-4: 256 gates -> boot/isr.asm stubs, lidt */
 
     for (size_t screen = 0; screen < VGA_NUM_SCREENS; screen++)
         draw_welcome(screen, magic);

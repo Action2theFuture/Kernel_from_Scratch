@@ -7,6 +7,7 @@
 #include "keyboard.h"
 #include "gdt.h"
 #include "stack.h"
+#include "interrupts.h"
 
 #define PROMPT          "kfs> "
 #define PROMPT_LEN      5
@@ -31,10 +32,19 @@ struct shell_command
 
 static struct shell_line g_lines[VGA_NUM_SCREENS];
 
+extern const uint8_t    soft_int_table[];   /* boot/isr.asm: "int n; ret" every 4 bytes */
+
 static void print_prompt(void)
 {
     vga_set_color(VGA_COLOR_LIGHT_CYAN, VGA_COLOR_BLACK);
     printk(PROMPT);
+    vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
+}
+
+static void print_error(const char *message)
+{
+    vga_set_color(VGA_COLOR_LIGHT_RED, VGA_COLOR_BLACK);
+    printk("%s", message);
     vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
 }
 
@@ -63,6 +73,57 @@ static void cmd_stack(const char *args)
 {
     (void)args;
     print_kernel_stack(8);
+}
+
+static void cmd_idt(const char *args)
+{
+    (void)args;
+    idt_print();
+}
+
+static void cmd_int(const char *args)
+{
+    uint32_t vector;
+
+    if (!parse_u32(args, &vector) || vector >= IDT_ENTRIES)
+    {
+        print_error("usage: int <vector 0-255, decimal or 0x..>\n");
+        return;
+    }
+    if (exception_has_error_code(vector))
+    {
+        /* `int n` never pushes an error code: the stub would build a shifted frame */
+        printk("int 0x%02x (%s): refused, `int` pushes no error code.\n",
+               vector, exception_name(vector));
+        printk("Use 'fault gp' for a real #GP with its error code.\n");
+        return;
+    }
+    ((void (*)(void))(soft_int_table + vector * 4))();
+    printk("back from int 0x%02x\n", vector);
+}
+
+/* Real CPU exceptions, raised by the instruction itself. */
+static void cmd_fault(const char *args)
+{
+    if (kstrcmp(args, "div0") == 0)
+        __asm__ volatile ("xor %%edx, %%edx; mov $42, %%eax; xor %%ecx, %%ecx; div %%ecx"
+                          ::: "eax", "ecx", "edx", "cc");           /* #DE: fault */
+    else if (kstrcmp(args, "ud") == 0)
+        __asm__ volatile ("ud2");                                   /* #UD: fault */
+    else if (kstrcmp(args, "gp") == 0)
+        __asm__ volatile ("mov $0x38, %%ax; mov %%ax, %%ds" ::: "eax"); /* selector past the GDT: #GP */
+    else if (kstrcmp(args, "bp") == 0)
+    {
+        __asm__ volatile ("int3");                                  /* #BP: trap, resumes */
+        printk("resumed after int3\n");
+    }
+    else if (kstrcmp(args, "of") == 0)
+    {
+        __asm__ volatile ("mov $0x7fffffff, %%eax; add $1, %%eax; into" ::: "eax", "cc"); /* #OF: trap */
+        printk("resumed after into\n");
+    }
+    else
+        print_error("usage: fault div0 | ud | gp (fault, stops)   fault bp | of (trap, resumes)\n");
 }
 
 static void cmd_reboot(const char *args)
@@ -99,6 +160,9 @@ static const struct shell_command g_commands[] = {
     { "echo",     "echo <text>: print the text",          cmd_echo },
     { "gdt",      "print the GDT and segment registers", cmd_gdt },
     { "stack",    "print the kernel stack",              cmd_stack },
+    { "idt",      "IDT gates and interrupt counts",      cmd_idt },
+    { "int",      "int <n>: software interrupt",         cmd_int },
+    { "fault",    "fault div0|ud|gp|bp|of: exception",   cmd_fault },
     { "reboot",   "restart the machine",                 cmd_reboot },
     { "halt",     "stop the CPU",                        cmd_halt },
     { "shutdown", "power off (QEMU)",                    cmd_shutdown },

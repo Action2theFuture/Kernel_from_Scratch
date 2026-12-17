@@ -8,7 +8,7 @@
 #
 #  Quick start:   make help     list every target
 #                 make run      build and boot in QEMU
-#                 make test     automated boot tests (KFS-1 + KFS-2)
+#                 make test     automated boot tests (KFS-1, KFS-2, KFS-4)
 #  Options:       V=1           show the full commands
 #                 NO_COLOR=1    plain output (also automatic when TERM=dumb)
 #                 KVM=1         use KVM with `make run` (Linux only)
@@ -99,10 +99,14 @@ GRUB_COMPRESS := $(if $(call have,xz),--compress=xz)
 # Subject flags adapted to C (-fno-exceptions / -fno-rtti are C++ only).
 #   -fno-omit-frame-pointer / -fno-optimize-sibling-calls: keep the EBP chain
 #   complete so the kernel stack tool (KFS-2) can walk every frame.
+#   -mgeneral-regs-only: no SSE/x87 in kernel code. An interrupt handler only
+#   saves the general registers, so it must not touch the others (KFS-4); gcc
+#   for x86_64 would otherwise use SSE even with -m32.
 CFLAGS      := -std=gnu99 -ffreestanding -fno-builtin -fno-stack-protector \
                -nostdlib -nodefaultlibs -fno-asynchronous-unwind-tables \
                -fcf-protection=none -fno-stack-clash-protection \
                -fno-omit-frame-pointer -fno-optimize-sibling-calls \
+               -mgeneral-regs-only \
                -Wall -Wextra -Werror -O2 -g \
                -Iinclude -MMD -MP $(ARCH_CFLAGS)
 ASFLAGS     := -f elf32 -g
@@ -110,13 +114,16 @@ LDFLAGS     := -T linker.ld -nostdlib -z noexecstack $(ARCH_LDFLAGS)
 
 # ----------------------------------------------------------------- sources --
 ASM_SRCS    := boot/boot.asm \
-               boot/gdt_flush.asm
+               boot/gdt_flush.asm \
+               boot/isr.asm
 C_SRCS      := kernel/kmain.c \
                kernel/gdt.c \
                kernel/stack.c \
                kernel/symbols.c \
                kernel/shell.c \
                kernel/banner.c \
+               kernel/idt.c \
+               kernel/interrupts.c \
                drivers/vga.c \
                drivers/keyboard.c \
                lib/string.c \
@@ -198,9 +205,10 @@ debug: $(ISO)                                   ## Start QEMU frozen with a gdb 
 	$(QEMU) -cdrom $(ISO) -s -S
 
 # =================================================================== test ==
-test: $(ISO)                                    ## Headless boot tests: "42" (KFS-1) + GDT at 0x800 (KFS-2)
+test: $(ISO)                                    ## Headless boot tests: "42" (KFS-1), GDT (KFS-2), interrupts (KFS-4)
 	@./scripts/smoke_test.sh $(ISO)
 	@./scripts/gdt_test.sh $(ISO)
+	@./scripts/interrupts_test.sh $(ISO)
 
 info:                                           ## Show the toolchain in use (paste it when comparing setups)
 	@echo "$(BOLD)toolchain$(RESET)"
