@@ -1,9 +1,14 @@
 #ifndef TIMER_H
 #define TIMER_H
 
-#define TIMER_HZ    100     /* interrupts per second */
+#include "types.h"
 
-/* Set the speed of the timer. No interrupt arrives until its line is opened. */
+#define TIMER_HZ 100     /* interrupts per second */
+
+/* Set the speed of the timer and count its interrupts. */
 void timer_init(void);
+
+/* Number of timer interrupts since boot: TIMER_HZ per second. */
+uint32_t timer_ticks(void);
 
 #endif

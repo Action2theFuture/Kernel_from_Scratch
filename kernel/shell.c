@@ -8,6 +8,7 @@
 #include "gdt.h"
 #include "stack.h"
 #include "interrupts.h"
+#include "timer.h"
 
 #define PROMPT          "kfs> "
 #define PROMPT_LEN      5
@@ -79,6 +80,16 @@ static void cmd_idt(const char *args)
 {
     (void)args;
     idt_print();
+}
+
+/* Read the ticks once: the timer may change them between two reads. */
+static void cmd_uptime(const char *args)
+{
+    uint32_t ticks = timer_ticks();
+
+    (void)args;
+    printk("up %u.%02u s (%u ticks)\n", ticks / TIMER_HZ,
+           ticks % TIMER_HZ * 100 / TIMER_HZ, ticks);
 }
 
 static void cmd_int(const char *args)
@@ -161,6 +172,7 @@ static const struct shell_command g_commands[] = {
     { "gdt",      "print the GDT and segment registers", cmd_gdt },
     { "stack",    "print the kernel stack",              cmd_stack },
     { "idt",      "IDT gates and interrupt counts",      cmd_idt },
+    { "uptime",   "time since boot",                     cmd_uptime },
     { "int",      "int <n>: software interrupt",         cmd_int },
     { "fault",    "fault div0|ud|gp|bp|of: exception",   cmd_fault },
     { "reboot",   "restart the machine",                 cmd_reboot },

@@ -40,7 +40,7 @@ void kmain(uint32_t magic, uint32_t mbi_addr)
     gdt_init();     /* KFS-2: GDT at 0x800, segment registers reloaded */
     idt_init();     /* KFS-4: 256 gates -> boot/isr.asm stubs, lidt */
     pic_init();     /* KFS-4: hardware interrupts at 0x20-0x2F, all closed */
-    timer_init();   /* KFS-4: PIT at 100 Hz (no interrupt yet: its line is closed) */
+    timer_init();   /* KFS-4: PIT at 100 Hz, counts ticks on IRQ 0 */
 
     for (size_t screen = 0; screen < VGA_NUM_SCREENS; screen++)
         draw_welcome(screen, magic);
