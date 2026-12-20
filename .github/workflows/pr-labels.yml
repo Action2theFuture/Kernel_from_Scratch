@@ -1,9 +1,9 @@
 name: PR Labels
 
 # Labels a PR from the type in its branch name:
-#   bugfix/...    -> status : bug
-#   feature/...   -> status : enhancement
-#   hotfix/...    -> status : hotfix
+#   bugfix/...    -> type : bug
+#   feature/...   -> type : enhancement
+#   hotfix/...    -> type : hotfix
 # Other types (refac, chore, build, style, wip) get no label.
 # Only when the PR is opened, so a label changed by hand afterwards stays.
 
@@ -37,14 +37,14 @@ jobs:
               gh label create "$1" --repo "$REPO" --color "$2" --description "$3"
             fi
           }
-          create_if_missing "status : bug"         d73a4a "Fixes something that does not work"
-          create_if_missing "status : enhancement" a2eeef "Adds a new feature"
-          create_if_missing "status : hotfix"      d93f0b "Urgent fix: review this PR first"
+          create_if_missing "type : bug"         d73a4a "Fixes something that does not work"
+          create_if_missing "type : enhancement" a2eeef "Adds a new feature"
+          create_if_missing "type : hotfix"      d93f0b "Urgent fix: review this PR first"
 
           case "$BRANCH_NAME" in
-            bugfix/*)   label="status : bug" ;;
-            feature/*)  label="status : enhancement" ;;
-            hotfix/*)   label="status : hotfix" ;;
+            bugfix/*)   label="type : bug" ;;
+            feature/*)  label="type : enhancement" ;;
+            hotfix/*)   label="type : hotfix" ;;
             *)          echo "No label for branch '$BRANCH_NAME'."; exit 0 ;;
           esac
           gh api --method POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" --silent
