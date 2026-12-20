@@ -174,6 +174,7 @@ scripts/install_grub_local.sh  No-sudo GRUB install for machines without GRUB (F
 Dockerfile             Reference build environment: Fedora 44 (= 42 cluster = CI)
 .github/workflows/ci.yml  Build + boot test + size check on every push / PR (Fedora 44 container)
 .github/workflows/branch-name-validation.yml  Rejects branches not named <type>/<name>
+.github/workflows/pr-labels.yml  Labels new PRs from the branch type (bug, enhancement, hotfix)
 ```
 
 ### Compiler flags
@@ -265,6 +266,8 @@ The VGA text buffer is at `0xB8000`: 80×25 cells of 16 bits
 - **Never push to `main` directly.** Work on a branch, open a PR, the other teammate reviews.
 - **Branch names:** `<type>/<short-name>` with type in `feature`, `hotfix`, `bugfix`, `refac`, `wip`,
   `build`, `style`, `chore` (e.g. `feature/printk`). Other names fail the `Branch Naming Validation` check.
+- **Labels:** added when a PR is opened. `bugfix/` gets `type : bug`, `feature/` gets `type : enhancement`,
+  `hotfix/` gets `type : hotfix`. Other types get no label.
 - **CI is the referee.** A PR is merged only when the GitHub Actions jobs are green
   (`build-and-boot` in Fedora 44: build, multiboot check, boot test, ISO < 10 MB; `Branch Naming Validation`).
   "It works on my machine" is not enough: our compilers differ (Homebrew cross-gcc on macOS vs Fedora's gcc)
