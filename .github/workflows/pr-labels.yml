@@ -1,0 +1,51 @@
+name: PR Labels
+
+# Labels a PR from the type in its branch name:
+#   bugfix/...    -> status : bug
+#   feature/...   -> status : enhancement
+#   hotfix/...    -> status : hotfix
+# Other types (refac, chore, build, style, wip) get no label.
+# Only when the PR is opened, so a label changed by hand afterwards stays.
+
+on:
+  pull_request:
+    types: [opened, reopened]
+
+permissions:
+  issues: write           # create the labels
+  pull-requests: write    # put them on the PR
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    # A PR from a fork only gets a read-only token: it cannot add labels.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    steps:
+      - name: Label the PR from its branch name
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          # Passed through env, never interpolated inside the script (see
+          # branch-name-validation.yml).
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          existing=$(gh label list --repo "$REPO" --limit 100 --json name --jq '.[].name')
+
+          create_if_missing() {   # name, color, description
+            if ! grep -Fxq "$1" <<< "$existing"; then
+              gh label create "$1" --repo "$REPO" --color "$2" --description "$3"
+            fi
+          }
+          create_if_missing "status : bug"         d73a4a "Fixes something that does not work"
+          create_if_missing "status : enhancement" a2eeef "Adds a new feature"
+          create_if_missing "status : hotfix"      d93f0b "Urgent fix: review this PR first"
+
+          case "$BRANCH_NAME" in
+            bugfix/*)   label="status : bug" ;;
+            feature/*)  label="status : enhancement" ;;
+            hotfix/*)   label="status : hotfix" ;;
+            *)          echo "No label for branch '$BRANCH_NAME'."; exit 0 ;;
+          esac
+          gh api --method POST "repos/$REPO/issues/$PR_NUMBER/labels" -f "labels[]=$label" --silent
+          echo "Added '$label' to PR $PR_NUMBER."
