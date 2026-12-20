@@ -1,0 +1,23 @@
+# Style of the kernel sources. Editors (clangd, VS Code) use it when they format on save.
+BasedOnStyle: LLVM
+IndentWidth: 4
+IndentCaseLabels: true
+ColumnLimit: 0
+BreakBeforeBraces: Allman
+AllowShortFunctionsOnASingleLine: None
+Cpp11BracedListStyle: false
+
+# Keep the order of the includes and the comments as they are written.
+SortIncludes: Never
+ReflowComments: false
+AlignTrailingComments:
+  Kind: Leave
+
+# Align the names and values of neighbouring lines.
+AlignConsecutiveMacros:
+  Enabled: true
+  AcrossComments: true
+AlignConsecutiveDeclarations:
+  Enabled: true
+AlignOperands: DontAlign
+BreakBeforeBinaryOperators: NonAssignment
