@@ -6,11 +6,17 @@
 /*
  * Interrupt vectors (one IDT entry each):
  *   0x00 - 0x1F   CPU exceptions (Intel SDM Vol. 3, 6.15)
- *   others        free for hardware IRQs and software interrupts
+ *   0x20 - 0x2F   hardware interrupts, IRQ 0 - 15
+ *   others        free for software interrupts
  * Every one of the 256 vectors has a stub in boot/isr.asm.
  */
 #define IDT_ENTRIES         256
 #define EXCEPTION_COUNT     32
+
+/* Hardware interrupt n (IRQ n) uses the vector IRQ_BASE + n. */
+#define IRQ_BASE            0x20
+#define IRQ_TIMER           0
+#define IRQ_KEYBOARD        1
 
 /*
  * Registers saved on the stack by an interrupt, lowest address first (the
@@ -41,5 +47,26 @@ void                interrupt_dispatch(struct interrupt_frame *frame);
 
 const char          *exception_name(uint32_t vector);
 bool                exception_has_error_code(uint32_t vector);
+
+/*
+ * Call `handler` each time hardware interrupt `irq` (IRQ_TIMER, IRQ_KEYBOARD)
+ * arrives. Only declared for now: the body comes with the PIC and the timer.
+ */
+void                irq_register(uint8_t irq, interrupt_handler_t handler);
+
+/*
+ * Accept hardware interrupts (sti) or hold them back (cli).
+ * Do not enable them before the PIC sends its IRQs to IRQ_BASE: by default the
+ * timer arrives as vector 0x08, which is a double fault for the CPU.
+ */
+static inline void interrupts_enable(void)
+{
+    __asm__ volatile ("sti" : : : "memory");
+}
+
+static inline void interrupts_disable(void)
+{
+    __asm__ volatile ("cli" : : : "memory");
+}
 
 #endif
