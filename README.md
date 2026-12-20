@@ -165,6 +165,7 @@ kernel/shell.c         Minimal debug shell (help, clear, echo, gdt, stack, reboo
 kernel/banner.c        Boot banner drawn on every screen
 drivers/vga.c          VGA text mode: 4 screens, colors, newline, tab, backspace, scrolling, hardware cursor
 drivers/keyboard.c     PS/2 keyboard polling (scancode set 1 → ASCII, Shift / Caps Lock)
+drivers/pit.c          PIT timer: sets the speed (100 Hz)
 lib/printk.c           printk: %c %s %d %u %x %p %%
 lib/string.c           kstrlen, kstrcmp, kstrncmp, kstrcpy, kmemset, kmemcpy, kmemmove, kmemcmp
 scripts/smoke_test.sh  Headless boot test used by `make test`
