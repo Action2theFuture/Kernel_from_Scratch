@@ -85,6 +85,24 @@ int kmemcmp(const void *s1, const void *s2, size_t n)
     return 0;
 }
 
+/*
+ * The same four functions, under the names GCC calls by itself.
+ *
+ * GCC replaces some lines with a function call, even with -fno-builtin:
+ *   struct big b = { 0 };    becomes    call memset
+ *   *dst = *src;             becomes    call memcpy    (large structs only)
+ * It always uses these standard names: it does not know kmemset. Without them
+ * the link fails with "undefined reference to `memset'", on a line that never
+ * mentions memset.
+ *
+ * alias: a second name for the same function, not a copy of it. Kernel code
+ * keeps calling kmemset, kmemcpy, ... These names are only for GCC.
+ */
+void *memset(void *dst, int c, size_t n) __attribute__((alias("kmemset")));
+void *memcpy(void *dst, const void *src, size_t n) __attribute__((alias("kmemcpy")));
+void *memmove(void *dst, const void *src, size_t n) __attribute__((alias("kmemmove")));
+int   memcmp(const void *s1, const void *s2, size_t n) __attribute__((alias("kmemcmp")));
+
 static int digit_value(char c)
 {
     if (c >= '0' && c <= '9')
