@@ -140,6 +140,10 @@ SYMTAB_NULL := $(BUILD_DIR)/symtab_empty.o
 # ================================================================== build ==
 .DEFAULT_GOAL := all
 
+# If a step fails, delete the file it was making. Without this line the bad
+# kfs.bin stays, and the next `make` says there is nothing to do.
+.DELETE_ON_ERROR:
+
 all: $(KERNEL)                                  ## Build the kernel (kfs.bin)
 
 iso: $(ISO)                                     ## Build the bootable GRUB image (kfs.iso)
