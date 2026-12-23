@@ -13,7 +13,16 @@
 #define IDT_ENTRIES         256
 #define EXCEPTION_COUNT     32
 
-/* Hardware interrupt n (IRQ n) uses the vector IRQ_BASE + n. */
+/*
+ * Three kinds of events use the IDT. Only the second one is an IRQ:
+ *   CPU exception        from the CPU, while it runs an instruction   0x00 - 0x1F
+ *   IRQ                  from a device: timer, keyboard               0x20 - 0x2F
+ *   software interrupt   from the instruction `int n`                 e.g. 0x80 (system calls)
+ *
+ * IRQ means "interrupt request": the signal a device sends to ask for the CPU.
+ * So an IRQ is always a hardware interrupt, never one of the other two.
+ * Devices are numbered from 0, and IRQ n uses the vector IRQ_BASE + n.
+ */
 #define IRQ_BASE            0x20
 #define IRQ_TIMER           0
 #define IRQ_KEYBOARD        1
