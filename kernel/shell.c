@@ -185,9 +185,14 @@ static void execute(char *line)
 {
     char    *name;
     char    *args;
+    char    *end = line + kstrlen(line);
 
     while (*line == ' ')
         line++;
+    /* spaces at the end are not part of the arguments: "int 3 " means "int 3" */
+    while (end > line && end[-1] == ' ')
+        end--;
+    *end = '\0';
     if (*line == '\0')
         return;
 

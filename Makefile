@@ -140,6 +140,10 @@ SYMTAB_NULL := $(BUILD_DIR)/symtab_empty.o
 # ================================================================== build ==
 .DEFAULT_GOAL := all
 
+# If a step fails, delete the file it was making. Without this line the bad
+# kfs.bin stays, and the next `make` says there is nothing to do.
+.DELETE_ON_ERROR:
+
 all: $(KERNEL)                                  ## Build the kernel (kfs.bin)
 
 iso: $(ISO)                                     ## Build the bootable GRUB image (kfs.iso)
@@ -210,17 +214,22 @@ test: $(ISO)                                    ## Headless boot tests: "42" (KF
 	@./scripts/gdt_test.sh $(ISO)
 	@./scripts/interrupts_test.sh $(ISO)
 
+# First line of `<tool> <option>`, or MISSING when the tool is not installed.
+# Look for the tool first: `tool | head -1 || echo MISSING` never prints MISSING,
+# because head succeeds even when it reads nothing.
+version      = $$(command -v $(1) >/dev/null && $(1) $(2) | head -1 || echo MISSING)
+
 info:                                           ## Show the toolchain in use (paste it when comparing setups)
 	@echo "$(BOLD)toolchain$(RESET)"
 	@echo "host      : $(UNAME_S) $$(uname -m)"
-	@echo "CC        : $$(command -v $(CC)) -> $$($(CC) --version | head -1)"
-	@echo "LD        : $$(command -v $(LD)) -> $$($(LD) --version | head -1)"
+	@echo "CC        : $$(command -v $(CC)) -> $(call version,$(CC),--version)"
+	@echo "LD        : $$(command -v $(LD)) -> $(call version,$(LD),--version)"
 	@echo "NM        : $$(command -v $(NM) || echo MISSING)"
-	@echo "AS        : $$($(AS) -v)"
+	@echo "AS        : $(call version,$(AS),-v)"
 	@echo "mkrescue  : $(or $(GRUB_MKRESCUE),MISSING)"
 	@echo "grub-file : $(or $(GRUB_FILE),MISSING)"
 	@echo "grub dir  : $(or $(GRUB_PLATFORM),default)"
-	@echo "qemu      : $$($(QEMU) --version 2>/dev/null | head -1 || echo MISSING)"
+	@echo "qemu      : $(call version,$(QEMU),--version)"
 
 # ================================================================= docker ==
 # x86_64 Linux container (Fedora 44, like the cluster and CI). Works on Apple
