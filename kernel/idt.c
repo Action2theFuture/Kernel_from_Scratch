@@ -67,6 +67,8 @@ static const char *vector_name(uint32_t vector)
 {
     if (vector < EXCEPTION_COUNT)
         return exception_name(vector);
+    if (vector == IRQ_BASE + IRQ_TIMER)
+        return "Timer (IRQ 0)";
     return "unused";
 }
 
@@ -76,7 +78,7 @@ static void print_gate(uint32_t vector)
     uint32_t                offset = 0;
     const char              *stub = symbol_lookup(gate_offset(gate), &offset);
 
-    printk("0x%02x  %08x %-6s %04x  %02x   %u   %4u  %s\n", vector, gate_offset(gate),
+    printk("0x%02x  %08x %-6s %04x  %02x   %u %7u %s\n", vector, gate_offset(gate),
            stub ? stub : "??", gate->selector, gate->type_attr, (gate->type_attr >> 5) & 3u,
            interrupt_count((uint8_t)vector), vector_name(vector));
 }
@@ -99,5 +101,6 @@ void idt_print(void)
     vga_set_color(VGA_COLOR_LIGHT_GREY, VGA_COLOR_BLACK);
     for (uint32_t v = 0; v <= 0x0E; v++)
         print_gate(v);
-    printk("(0x0f-0x1f: other exceptions, 0x20-0xff: unused stubs)\n");
+    print_gate(IRQ_BASE + IRQ_TIMER);
+    printk("(0x0f-0x1f: other exceptions, the rest: unused stubs)\n");
 }

@@ -82,8 +82,9 @@ check "PIC 1 moved: IRQ 0-7 at 0x20"             "$out" '^pic0: .*irq_base=20'
 check "PIC 2 moved: IRQ 8-15 at 0x28"            "$out" '^pic1: .*irq_base=28'
 check "timer open, every interrupt ended (EOI)"  "$out" '^pic0: .*imr=[0-9a-f][02468ace] isr=00'
 
-out=$(session "clear" "fault gp")
+out=$(session "clear" "idt" "fault gp")
 scr=$(screen_text <<< "$out")
+check "idt shows the timer and its count"        "$scr" '^0x20 .* [1-9][0-9]* +Timer'
 check "#GP is caught with its error code"        "$scr" 'exception 0x0d: General protection fault \(error code 0x38\)'
 check "fault stops the CPU, interrupts off"      "$out" 'EFL=[0-9a-f]*[014589cd][0-9a-f]{2} .*HLT=1'
 
