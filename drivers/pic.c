@@ -18,8 +18,6 @@
 
 #define PIC_EOI 0x20    /* "end of interrupt": this signal is handled */
 
-#define IRQ_COUNT 16
-
 static interrupt_handler_t g_irq_handlers[IRQ_COUNT];
 
 /* Old PICs are slow: writing to the unused port 0x80 gives them time. */

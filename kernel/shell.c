@@ -109,6 +109,13 @@ static void cmd_int(const char *args)
         printk("Use 'fault gp' for a real #GP with its error code.\n");
         return;
     }
+    if (vector >= IRQ_BASE && vector < IRQ_BASE + IRQ_COUNT)
+    {
+        /* its handler would run without a signal: `int 0x20` would add a tick */
+        printk("int 0x%02x (IRQ %u): refused, only a device sends it.\n",
+               vector, vector - IRQ_BASE);
+        return;
+    }
     ((void (*)(void))(soft_int_table + vector * 4))();
     printk("back from int 0x%02x\n", vector);
 }

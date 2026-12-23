@@ -70,13 +70,14 @@ check() {   # check <description> <text> <extended regex>
 }
 
 # ------------------------------------------------------- IDT and exceptions --
-out=$(session "clear" "fault bp" "fault of" "int 66" "int 13")
+out=$(session "clear" "fault bp" "fault of" "int 66" "int 13" "int 32")
 scr=$(screen_text <<< "$out")
 check "IDT loaded: 256 gates (limit 0x7ff)"      "$out" '^IDT= +[0-9a-f]{8} 000007ff'
 check "breakpoint is a trap: execution resumes"  "$scr" '^resumed after int3'
 check "overflow is a trap: execution resumes"    "$scr" '^resumed after into'
 check "software interrupt returns (int 0x42)"    "$scr" '^back from int 0x42'
 check "int refused on an error code vector"      "$scr" '^int 0x0d .*refused'
+check "int refused on a hardware vector (IRQ 0)" "$scr" '^int 0x20 .*refused'
 check "PIC 1 moved: IRQ 0-7 at 0x20"             "$out" '^pic0: .*irq_base=20'
 check "PIC 2 moved: IRQ 8-15 at 0x28"            "$out" '^pic1: .*irq_base=28'
 check "timer open, every interrupt ended (EOI)"  "$out" '^pic0: .*imr=[0-9a-f][02468ace] isr=00'

@@ -24,6 +24,7 @@
  * Devices are numbered from 0, and IRQ n uses the vector IRQ_BASE + n.
  */
 #define IRQ_BASE            0x20
+#define IRQ_COUNT           16
 #define IRQ_TIMER           0
 #define IRQ_KEYBOARD        1
 
