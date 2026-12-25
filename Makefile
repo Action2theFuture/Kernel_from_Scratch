@@ -126,6 +126,8 @@ C_SRCS      := kernel/kmain.c \
                kernel/interrupts.c \
                drivers/vga.c \
                drivers/keyboard.c \
+               drivers/pic.c \
+               drivers/pit.c \
                lib/string.c \
                lib/printk.c
 

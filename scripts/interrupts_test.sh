@@ -70,18 +70,31 @@ check() {   # check <description> <text> <extended regex>
 }
 
 # ------------------------------------------------------- IDT and exceptions --
-out=$(session "clear" "fault bp" "fault of" "int 66" "int 13")
+out=$(session "clear" "fault bp" "fault of" "int 66" "int 13" "int 32")
 scr=$(screen_text <<< "$out")
 check "IDT loaded: 256 gates (limit 0x7ff)"      "$out" '^IDT= +[0-9a-f]{8} 000007ff'
 check "breakpoint is a trap: execution resumes"  "$scr" '^resumed after int3'
 check "overflow is a trap: execution resumes"    "$scr" '^resumed after into'
 check "software interrupt returns (int 0x42)"    "$scr" '^back from int 0x42'
 check "int refused on an error code vector"      "$scr" '^int 0x0d .*refused'
+check "int refused on a hardware vector (IRQ 0)" "$scr" '^int 0x20 .*refused'
+check "PIC 1 moved: IRQ 0-7 at 0x20"             "$out" '^pic0: .*irq_base=20'
+check "PIC 2 moved: IRQ 8-15 at 0x28"            "$out" '^pic1: .*irq_base=28'
+check "timer open, every interrupt ended (EOI)"  "$out" '^pic0: .*imr=[0-9a-f][02468ace] isr=00'
 
-out=$(session "clear" "fault gp")
+out=$(session "clear" "idt" "fault gp")
 scr=$(screen_text <<< "$out")
+check "idt shows the timer and its count"        "$scr" '^0x20 .* [1-9][0-9]* +Timer'
 check "#GP is caught with its error code"        "$scr" 'exception 0x0d: General protection fault \(error code 0x38\)'
 check "fault stops the CPU, interrupts off"      "$out" 'EFL=[0-9a-f]*[014589cd][0-9a-f]{2} .*HLT=1'
+
+# -------------------------------------------------------------------- timer --
+out=$(session "clear" "uptime" "@sleep 1" "uptime")
+scr=$(screen_text <<< "$out")
+check "uptime shows the time since boot"         "$scr" '^up [0-9]+\.[0-9]{2} s \([0-9]+ ticks\)'
+# More than 1 s between the two: at least 80 ticks at 100 Hz (36 or less at the BIOS speed).
+passed=$(awk '/^up /{ gsub(/[^0-9]/, "", $4); t[n++] = $4 } END { print t[1] - t[0] }' <<< "$scr")
+check "about 100 ticks per second"               "ticks between the two: $passed" ': ([89][0-9]|[1-9][0-9]{2})$'
 
 if [ "$fail" -ne 0 ]; then
     exit 1

@@ -8,6 +8,7 @@
 #include "gdt.h"
 #include "stack.h"
 #include "interrupts.h"
+#include "timer.h"
 
 #define PROMPT          "kfs> "
 #define PROMPT_LEN      5
@@ -81,6 +82,16 @@ static void cmd_idt(const char *args)
     idt_print();
 }
 
+/* Read the ticks once: the timer may change them between two reads. */
+static void cmd_uptime(const char *args)
+{
+    uint32_t ticks = timer_ticks();
+
+    (void)args;
+    printk("up %u.%02u s (%u ticks)\n", ticks / TIMER_HZ,
+           ticks % TIMER_HZ * 100 / TIMER_HZ, ticks);
+}
+
 static void cmd_int(const char *args)
 {
     uint32_t vector;
@@ -96,6 +107,13 @@ static void cmd_int(const char *args)
         printk("int 0x%02x (%s): refused, `int` pushes no error code.\n",
                vector, exception_name(vector));
         printk("Use 'fault gp' for a real #GP with its error code.\n");
+        return;
+    }
+    if (vector >= IRQ_BASE && vector < IRQ_BASE + IRQ_COUNT)
+    {
+        /* its handler would run without a signal: `int 0x20` would add a tick */
+        printk("int 0x%02x (IRQ %u): refused, only a device sends it.\n",
+               vector, vector - IRQ_BASE);
         return;
     }
     ((void (*)(void))(soft_int_table + vector * 4))();
@@ -161,6 +179,7 @@ static const struct shell_command g_commands[] = {
     { "gdt",      "print the GDT and segment registers", cmd_gdt },
     { "stack",    "print the kernel stack",              cmd_stack },
     { "idt",      "IDT gates and interrupt counts",      cmd_idt },
+    { "uptime",   "time since boot",                     cmd_uptime },
     { "int",      "int <n>: software interrupt",         cmd_int },
     { "fault",    "fault div0|ud|gp|bp|of: exception",   cmd_fault },
     { "reboot",   "restart the machine",                 cmd_reboot },

@@ -161,10 +161,12 @@ kernel/kmain.c         Kernel entry: vga_init → gdt_init → banner + "42" on 
 kernel/gdt.c           KFS-2: builds the GDT at 0x800, prints it (`gdt` command)
 kernel/stack.c         KFS-2: kernel stack hexdump + ebp-chain call trace (`stack` command)
 kernel/symbols.c       Function-name table for the call trace (filled by the two-pass link)
-kernel/shell.c         Minimal debug shell (help, clear, echo, gdt, stack, reboot, halt, shutdown)
+kernel/shell.c         Minimal debug shell (help, clear, echo, gdt, stack, uptime, reboot, halt, shutdown)
 kernel/banner.c        Boot banner drawn on every screen
 drivers/vga.c          VGA text mode: 4 screens, colors, newline, tab, backspace, scrolling, hardware cursor
 drivers/keyboard.c     PS/2 keyboard polling (scancode set 1 → ASCII, Shift / Caps Lock)
+drivers/pic.c          8259 PIC: hardware interrupts at vectors 0x20-0x2F, irq_register, EOI
+drivers/pit.c          PIT timer: 100 interrupts per second, counts the ticks
 lib/printk.c           printk: %c %s %d %u %x %p %%
 lib/string.c           kstrlen, kstrcmp, kstrncmp, kstrcpy, kmemset, kmemcpy, kmemmove, kmemcmp
 scripts/smoke_test.sh  Headless boot test used by `make test`

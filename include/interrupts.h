@@ -24,6 +24,7 @@
  * Devices are numbered from 0, and IRQ n uses the vector IRQ_BASE + n.
  */
 #define IRQ_BASE            0x20
+#define IRQ_COUNT           16
 #define IRQ_TIMER           0
 #define IRQ_KEYBOARD        1
 
@@ -59,7 +60,7 @@ bool                exception_has_error_code(uint32_t vector);
 
 /*
  * Call `handler` each time hardware interrupt `irq` (IRQ_TIMER, IRQ_KEYBOARD)
- * arrives. Only declared for now: the body comes with the PIC and the timer.
+ * arrives, and open its line. The EOI is sent after the handler (drivers/pic.c).
  */
 void                irq_register(uint8_t irq, interrupt_handler_t handler);
 
